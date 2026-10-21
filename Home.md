@@ -1,203 +1,98 @@
-# Get-SecurityEventsByIP Documentation
+<div align="center">
 
-**Professional Windows Security Event Analysis Tool**
+# 🛡️ WinSecHunter
 
-[![Version](https://img.shields.io/badge/version-5.0.2-blue.svg)](https://github.com/paulmann/Get-Windows-Security-Events-By-IP)
-[![PowerShell](https://img.shields.io/badge/powershell-5.1%2B-blue.svg)](https://docs.microsoft.com/powershell/)
-[![License](https://img.shields.io/badge/license-MIT-green.svg)](../blob/main/LICENSE)
+**What did this attacker IP do to your estate — and can you prove it?**
+
+`v2.1.0` · 20 cmdlets · 156 catalogued events · 6 channels · 14 hunt profiles · MITRE ATT&CK mapped
+
+</div>
 
 ---
 
-## Quick Start
+WinSecHunter is an incident-response toolkit for Windows security events. It collects every
+event that references an IP address (IPv4, IPv6 or CIDR) from local logs, remote hosts over
+WinRM and offline `.evtx` files, then turns the result into evidence and reports.
 
-### Prerequisites
-- Windows 10/11 or Windows Server 2012 R2+
-- PowerShell 5.1 or later
-- Administrator privileges
-- Security event log enabled
+> [!NOTE]
+> Version 2.1.0 is a production-hardening release: three defects that broke normal collection
+> are fixed, and six reporting cmdlets were added. See [What's new](#whats-new-in-210).
 
-### Installation
+## Five-minute start
 
-**Option 1: Direct Download**
-```
-# Download latest version
-Invoke-WebRequest -Uri "https://raw.githubusercontent.com/paulmann/Get-Windows-Security-Events-By-IP/main/Get-SecurityEventsByIP.ps1" -OutFile "Get-SecurityEventsByIP.ps1"
+```powershell
+git clone https://github.com/paulmann/Get-Windows-Security-Events-By-IP.git
+cd Get-Windows-Security-Events-By-IP
+./build/Install-Dev.ps1 -Force
 
-# Check version
-.\Get-SecurityEventsByIP.ps1 -Version
+$events = Get-WinSecEventByIp 203.0.113.7 -LastDays 2 -PassHostStatus
+$events | Test-WinSecBruteForce
+$events | Get-WinSecIpTimeline -AsciiChart
 
-# View help
-.\Get-SecurityEventsByIP.ps1 -Help
-```
-
-**Option 2: Self-Update Feature**
-```
-# If you already have the script, update it
-.\Get-SecurityEventsByIP.ps1 -Update
+$case = New-WinSecCase -SubjectIps 203.0.113.7 -Title 'Brute force vs VPN'
+Export-WinSecInvestigation -Case $case -Event $events -Format All -PassThru
+New-WinSecIncidentReport -Case $case -Event $events -Template Executive -Format Both -PassThru
 ```
 
-### First Run Examples
+Need the whole map? `Show-WinSecHunterHelp` prints the workflow, every cmdlet, the profiles,
+configuration and troubleshooting. `Show-WinSecHunterHelp -Cmdlet <name>` details one cmdlet.
 
-```
-# Quick console analysis - no file output
-.\Get-SecurityEventsByIP.ps1 -IpAddress "192.168.1.100"
+## How the work flows
 
-# Save to HTML report (auto-detected format)
-.\Get-SecurityEventsByIP.ps1 -IpAddress "192.168.1.100" -OutputPath "report.html"
-
-# All failed authentication attempts (last 24 hours)
-.\Get-SecurityEventsByIP.ps1 -LastHours 24
-
-# CIDR range analysis
-.\Get-SecurityEventsByIP.ps1 -IpAddress "10.0.0.0/24" -OutputPath "network_scan.csv"
+```mermaid
+flowchart LR
+    A[Collect<br/>Get-WinSecEventByIp<br/>Trace-WinSecIp] --> B[Prove the logs<br/>Get-WinSecLogCoverage<br/>Test-WinSecAuditPolicy]
+    B --> C[Analyze<br/>BruteForce · Sessions<br/>Timeline]
+    C --> D[Enrich<br/>Attribution · CIDR]
+    D --> E[Report<br/>Incident · Abuse · IOC]
+    E --> F[Preserve<br/>Bundle · Manifest<br/>Integrity · Import]
 ```
 
----
+## What's new in 2.1.0
 
-## Documentation Structure
+| Area | Change |
+|---|---|
+| **Help** | `Show-WinSecHunterHelp` — one-stop reference, `-Cmdlet`, `-Markdown`, `-OutFile` |
+| **Reports** | `New-WinSecIncidentReport` — Executive/Technical/Full, Markdown + self-contained HTML |
+| **Abuse** | `New-WinSecAbuseReport` — RFC 5322 `.eml`, provider resolution, base64 evidence, redaction |
+| **IOC** | `Export-WinSecIocList` — CSV, TXT, JSON, STIX 2.1 |
+| **Evidence** | `Test-WinSecEvidenceIntegrity`, `Import-WinSecCase`, IOCs inside the manifest |
+| **Collection** | Per-channel execution: a missing Sysmon/RDP/firewall log is `Skipped`, not fatal |
+| **Reliability** | No crash without a time window; `-ComputerName` sweeps work; `-PassHostStatus` always arrives |
 
-### Core Topics
-- **[[Installation]]** - Detailed installation and setup guide
-- **[[Parameters Reference]]** - Complete parameter documentation
-- **[[Output Formats]]** - All export formats with examples
-- **[[Usage Examples]]** - Real-world scenarios and use cases
+Full list: [Changelog](https://github.com/paulmann/Get-Windows-Security-Events-By-IP/blob/main/CHANGELOG.md).
 
-### Advanced Topics
-- **[[Advanced Features]]** - CIDR ranges, time filtering, custom columns
-- **[[API Reference]]** - Technical implementation details
-- **[[Integration]]** - SIEM, automation, and enterprise deployment
+## Where to go next
 
-### Support
-- **[[Troubleshooting]]** - Common issues and solutions
-- **[[FAQ]]** - Frequently asked questions
-- **[[Best Practices]]** - Recommended usage patterns
+| I want to… | Page |
+|---|---|
+| Install and run my first sweep | [Getting Started](Getting-Started) |
+| Look up a cmdlet, parameter or example | [Cmdlet Reference](Cmdlet-Reference) |
+| Understand detection logic and thresholds | [Detection and Analysis](Detection-and-Analysis) |
+| Produce an incident report or an abuse report | [Reporting and Abuse](Reporting-and-Abuse) |
+| Preserve and verify evidence | [Evidence and Reporting](Evidence-and-Reporting) |
+| Sweep many hosts or analyse EVTX | [Remote Collection](Remote-Collection) |
+| Configure options and API keys | [Configuration](Configuration) |
+| Understand internals | [Architecture](Architecture) |
+| Fix a problem | [Troubleshooting and FAQ](Troubleshooting-and-FAQ) |
+| Decode a status code or logon type | [Reference Tables](Reference-Tables) |
+| Build, test, contribute | [Development](Development) |
+| See what is planned | [Roadmap](ROADMAP) |
 
----
+## Platform and permissions
 
-## Key Features
+- **Collection** needs Windows and, for the Security log, an elevated session.
+- **Remote collection** needs WinRM (`Enable-PSRemoting`) or a CIM session.
+- **Analysis, reporting, evidence verification** run on any OS with PowerShell 7.6.
+- **No telemetry.** The only outbound requests are the enrichment providers you enable and
+  reverse DNS.
 
-### Core Capabilities
-- IP Address Filtering - Single IP, CIDR ranges, wildcard patterns
-- Comprehensive Event Collection - All failed authentication attempts
-- Multiple Output Formats - Text, CSV, JSON, HTML, Markdown, MySQL
-- Time-Based Filtering - Relative (LastHours/LastDays) and absolute ranges
-- Category Filtering - RDP, FileShare, Authentication, AllEvents
-- Status Code Decoding - Human-readable Windows status messages
+## Licence
 
-### New in v5.0.2
-- Self-Update Mechanism - Automatic updates from GitHub
-- Interactive Help System - Built-in `-Help` parameter
-- Enhanced Reliability - Fixed array handling issues
-- Auto-Format Detection - Detects format from file extension
+**PolyForm Noncommercial License 1.0.0** — free for noncommercial use; commercial use, support
+and custom terms require a licence from mid1977@gmail.com. See
+[LICENSE](https://github.com/paulmann/Get-Windows-Security-Events-By-IP/blob/main/LICENSE).
 
----
-
-## Use Cases
-
-### Security Operations
-- Failed login attempt analysis
-- Brute force attack detection
-- Password spraying identification
-- Lateral movement monitoring
-
-### Compliance & Auditing
-- PCI-DSS event log requirements
-- HIPAA access control monitoring
-- GDPR breach detection
-- SOX IT general controls
-
-### Incident Response
-- Rapid IP investigation
-- Timeline reconstruction
-- Evidence collection
-- Forensic analysis
-
----
-
-## Quick Reference
-
-### Common Commands
-
-```
-# Maintenance
-.\Get-SecurityEventsByIP.ps1 -Update              # Update to latest version
-.\Get-SecurityEventsByIP.ps1 -Version             # Show version info
-.\Get-SecurityEventsByIP.ps1 -Help                # Show help
-
-# Basic Analysis
-.\Get-SecurityEventsByIP.ps1 -IpAddress "IP"     # Analyze specific IP
-.\Get-SecurityEventsByIP.ps1 -LastHours N        # Recent activity
-.\Get-SecurityEventsByIP.ps1 -LastDays N         # Historical analysis
-
-# Export Formats
--OutputPath "file.txt"    # Text format
--OutputPath "file.csv"    # CSV format
--OutputPath "file.json"   # JSON format
--OutputPath "file.html"   # HTML with charts
--OutputPath "file.md"     # Markdown format
--OutputPath "file.sql"    # MySQL export
-```
-
-### Event Categories
-
-| Category | Description | Event IDs |
-|----------|-------------|----------|
-| RDP | Remote Desktop Protocol | 4624, 4625 (LogonType=10) |
-| FileShare | Network file access | 4624, 4625 (LogonType=3) |
-| Authentication | General authentication | 4624, 4625 |
-| AllEvents | All security events with IPs | All applicable |
-
----
-
-## Pro Tips
-
-1. **Use Auto-Format Detection**: Let the script detect format from file extension
-   ```
-   .\Get-SecurityEventsByIP.ps1 -IpAddress "192.168.1.100" -OutputPath "report.html"
-   ```
-
-2. **Collect All Failed Attempts**: Omit `-IpAddress` to collect all failed authentications
-   ```
-   .\Get-SecurityEventsByIP.ps1 -LastDays 7 -OutputPath "failed_auth.html"
-   ```
-
-3. **Use CIDR for Network Analysis**: Analyze entire subnets
-   ```
-   .\Get-SecurityEventsByIP.ps1 -IpAddress "10.0.0.0/24" -Category RDP
-   ```
-
-4. **Custom Columns for Focused Analysis**: Show only relevant data
-   ```
-   .\Get-SecurityEventsByIP.ps1 -IpAddress "IP" -ShowColumns TimeCreated,Account,SourceIP,Result
-   ```
-
----
-
-## Contributing
-
-We welcome contributions! See our [[Contributing Guide]] for details on:
-- Code standards
-- Testing requirements
-- Pull request process
-- Documentation updates
-
----
-
-## Support
-
-- **Issues**: [GitHub Issues](https://github.com/paulmann/Get-Windows-Security-Events-By-IP/issues)
-- **Discussions**: [GitHub Discussions](https://github.com/paulmann/Get-Windows-Security-Events-By-IP/discussions)
-- **Email**: mid1977@gmail.com
-- **Website**: https://deynekin.com
-
----
-
-## License
-
-This project is licensed under the MIT License - see the [LICENSE](../blob/main/LICENSE) file for details.
-
----
-
-**Author**: Mikhail Deynekin  
-**Version**: 5.0.2  
-**Last Updated**: December 2024
+Derivative of `Get-SecurityEventsByIP.ps1` by Mikhail Deynekin (mid1977@gmail.com,
+https://deynekin.com). Releases up to 2.0.0 were GPL-3.0-or-later; 2.1.0 is relicensed by the
+copyright holder.
